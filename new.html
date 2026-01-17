@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management System</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .attendance-present {
+            background-color: #10b981 !important;
+            color: white !important;
+        }
+        
+        .attendance-absent {
+            background-color: #ef4444 !important;
+            color: white !important;
+        }
+        
+        .attendance-late {
+            background-color: #f59e0b !important;
+            color: white !important;
+        }
+        
+        .attendance-holiday {
+            background-color: #8b5cf6 !important;
+            color: white !important;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="mb-10">
+            <h1 class="text-4xl font-bold text-center text-gray-800 mb-2">
+                <i class="fas fa-clipboard-check text-blue-600"></i> Attendance Management System
+            </h1>
+            <p class="text-center text-gray-600 mb-6">Track and manage attendance easily</p>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Students</p>
+                        <p class="text-3xl font-bold text-gray-800" id="totalStudents">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-4 rounded-full">
+                        <i class="fas fa-users text-blue-600 text-2xl"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-gray-500 text-sm">Present Today</p>
+                        <p class="text-3xl font-bold text-green-600" id="presentCount">0</p>
+                    </div>
+                    <div class="bg-green-100 p-4 rounded-full">
+                        <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-gray-500 text-sm">Absent Today</p>
+                        <p class="text-3xl font-bold text-red-600" id="absentCount">0</p>
+                    </div>
+                    <div class="bg-red-100 p-4 rounded-full">
+                        <i class="fas fa-times-circle text-red-600 text-2xl"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 flex items-center justify-between fade-in">
+                    <div>
+                        <p class="text-gray-500 text-sm">Today's Date</p>
+                        <p class="text-xl font-bold text-gray-800" id="currentDate">Loading...</p>
+                    </div>
+                    <div class="bg-purple-100 p-4 rounded-full">
+                        <i class="fas fa-calendar-alt text-purple-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Date and Controls -->
+            <div class="flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-lg mb-6">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fas fa-calendar-day text-blue-600 text-xl mr-3"></i>
+                    <div>
+                        <p class="text-gray-700 font-medium">Attendance for: <span class="font-bold text-blue-700" id="attendanceDate">Today</span></p>
+                        <div class="flex items-center mt-1">
+                            <input type="date" id="datePicker" class="border border-gray-300 rounded-lg px-3 py-2 mr-3">
+                            <button id="todayBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                                <i class="fas fa-sync-alt mr-2"></i>Today
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap gap-3">
+                    <button id="markAllPresentBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-check mr-2"></i>Mark All Present
+                    </button>
+                    <button id="markAllAbsentBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Mark All Absent
+                    </button>
+                    <button id="addStudentBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-user-plus mr-2"></i>Add Student
+                    </button>
+                    <button id="exportBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-file-export mr-2"></i>Export Data
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Student List Table -->
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-8 fade-in">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-gray-800">
+                        <i class="fas fa-list mr-2 text-blue-600"></i> Student Attendance List
+                    </h2>
+                    <div class="text-gray-600">
+                        <span id="attendanceSummary">No attendance recorded yet</span>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Roll No.</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student Name</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Class</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance Status</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Student rows will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="px-6 py-4 border-t border-gray-200 text-center text-gray-500" id="emptyState">
+                    <i class="fas fa-user-graduate text-4xl mb-3"></i>
+                    <p class="text-lg">No students added yet. Click "Add Student" to get started!</p>
+                </div>
+            </div>
+            
+            <!-- Attendance Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 fade-in">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">
+                        <i class="fas fa-chart-pie mr-2 text-blue-600"></i> Attendance Overview
+                    </h3>
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 fade-in">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">
+                        <i class="fas fa-history mr-2 text-blue-600"></i> Recent Attendance Records
+                    </h3>
+                    <div class="space-y-4" id="recentRecords">
+                        <div class="text-gray-500 text-center py-8">
+                            <i class="fas fa-history text-3xl mb-3"></i>
+                            <p>No attendance records yet. Start marking attendance!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-8 border-t border-gray-200 text-center text-gray-600">
+            <p class="mb-2">Attendance Management System &copy; <span id="currentYear">2024</span> | Made with <i class="fas fa-heart text-red-500"></i> for easy attendance tracking</p>
+            <p class="text-sm">Track, manage and export attendance data with ease</p>
+        </footer>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addStudentModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">
+                    <i class="fas fa-user-plus mr-2 text-blue-600"></i> Add New Student
+                </h3>
+                <button id="closeModalBtn" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 py-4">
+                <form id="studentForm">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-medium mb-2" for="studentName">
+                            Full Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="studentName" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter student's full name" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-medium mb-2" for="rollNumber">
+                            Roll Number <span class="text-red-500">*</span>
+                        </label>
+                        <input type="number" id="rollNumber" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter roll number" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-medium mb-2" for="studentClass">
+                            Class <span class="text-red-500">*</span>
+                        </label>
+                        <select id="studentClass" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Select Class</option>
+                            <option value="Class 1">Class 1</option>
+                            <option value="Class 2">Class 2</option>
+                            <option value="Class 3">Class 3</option>
+                            <option value="Class 4">Class 4</option>
+                            <option value="Class 5">Class 5</option>
+                            <option value="Class 6">Class 6</option>
+                            <option value="Class 7">Class 7</option>
+                            <option value="Class 8">Class 8</option>
+                            <option value="Class 9">Class 9</option>
+                            <option value="Class 10">Class 10</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-medium mb-2" for="contactInfo">
+                            Contact Information
+                        </label>
+                        <input type="text" id="contactInfo" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Phone number or email (optional)">
+                    </div>
+                    
+                    <div class="flex justify-end">
+                        <button type="button" id="cancelBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-5 py-2 rounded-lg mr-3 transition duration-200">
+                            Cancel
+                        </button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg transition duration-200">
+                            <i class="fas fa-save mr-2"></i> Save Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div id="successToast" class="fixed bottom-4 right-4 bg-green-500 text-white px-6 py-4 rounded-lg shadow-lg transform translate-y-full transition-transform duration-300 z-50">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle text-xl mr-3"></i>
+            <div>
+                <p class="font-bold">Success!</p>
+                <p id="toastMessage">Operation completed successfully</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // DOM Elements
+        const attendanceTableBody = document.getElementById('attendanceTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const totalStudentsEl = document.getElementById('totalStudents');
+        const presentCountEl = document.getElementById('presentCount');
+        const absentCountEl = document.getElementById('absentCount');
+        const currentDateEl = document.getElementById('currentDate');
+        const attendanceDateEl = document.getElementById('attendanceDate');
+        const datePicker = document.getElementById('datePicker');
+        const todayBtn = document.getElementById('todayBtn');
+        const markAllPresentBtn = document.getElementById('markAllPresentBtn');
+        const markAllAbsentBtn = document.getElementById('markAllAbsentBtn');
+        const addStudentBtn = document.getElementById('addStudentBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const addStudentModal = document.getElementById('addStudentModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const studentForm = document.getElementById('studentForm');
+        const successToast = document.getElementById('successToast');
+        const toastMessage = document.getElementById('toastMessage');
+        const attendanceSummary = document.getElementById('attendanceSummary');
+        const recentRecords = document.getElementById('recentRecords');
+        const currentYear = document.getElementById('currentYear');
+
+        // Sample initial data
+        let students = [
+            { id: 1, name: "Aarav Sharma", rollNumber: 101, class: "Class 10", contact: "9876543210", attendance: {} },
+            { id: 2, name: "Vivaan Patel", rollNumber: 102, class: "Class 10", contact: "9876543211", attendance: {} },
+            { id: 3, name: "Aditya Singh", rollNumber: 103, class: "Class 9", contact: "9876543212", attendance: {} },
+            { id: 4, name: "Sanya Gupta", rollNumber: 104, class: "Class 9", contact: "sanya@example.com", attendance: {} },
+            { id: 5, name: "Ishita Reddy", rollNumber: 105, class: "Class 8", contact: "9876543214", attendance: {} },
+            { id: 6, name: "Reyansh Kumar", rollNumber: 106, class: "Class 8", contact: "9876543215", attendance: {} },
+            { id: 7, name: "Ananya Verma", rollNumber: 107, class: "Class 7", contact: "ananya@example.com", attendance: {} },
+            { id: 8, name: "Kabir Malhotra", rollNumber: 108, class: "Class 7", contact: "9876543217", attendance: {} }
+        ];
+
+        // Current date
+        let currentDate = new Date();
+        let selectedDate = new Date();
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current year in footer
+            currentYear.textContent = new Date().getFullYear();
+            
+            // Set up date picker with today's date
+            const today = new Date().toISOString().split('T')[0];
+            datePicker.value = today;
+            
+            // Format current date for display
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            currentDateEl.textContent = currentDate.toLocaleDateString('en-US', options);
+            attendanceDateEl.textContent = formatDate(currentDate);
+            
+            // Initialize with some sample attendance data for today
+            initializeSampleAttendance();
+            
+            // Render the student table
+            renderStudents();
+            
+            // Update stats
+            updateStats();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Initialize chart
+            initializeChart();
+        });
+
+        // Format date as "DD Month YYYY"
+        function formatDate(date) {
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        // Format date as YYYY-MM-DD for keys
+        function formatDateKey(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        // Initialize sample attendance data
+        function initializeSampleAttendance() {
+            const todayKey = formatDateKey(currentDate);
+            
+            // Mark some students present, some absent for today
+            students.forEach((student, index) => {
+                if (!student.attendance[todayKey]) {
+                    if (index < 5) {
+                        student.attendance[todayKey] = 'present';
+                    } else if (index < 7) {
+                        student.attendance[todayKey] = 'absent';
+                    } else {
+                        student.attendance[todayKey] = 'late';
+                    }
+                }
+            });
+            
+            // Add some past attendance records
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = formatDateKey(yesterday);
+            
+            students.forEach((student, index) => {
+                if (index < 4) {
+                    student.attendance[yesterdayKey] = 'present';
+                } else if (index < 6) {
+                    student.attendance[yesterdayKey] = 'absent';
+                } else {
+                    student.attendance[yesterdayKey] = 'late';
+                }
+            });
+        }
+
+        // Render students in the table
+        function renderStudents() {
+            const todayKey = formatDateKey(selectedDate);
+            
+            // Clear the table body
+            attendanceTableBody.innerHTML = '';
+            
+            if (students.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            // Sort students by roll number
+            const sortedStudents = [...students].sort((a, b) => a.rollNumber - b.rollNumber);
+            
+            // Create rows for each student
+            sortedStudents.forEach(student => {
+                const attendanceStatus = student.attendance[todayKey] || 'not-marked';
+                
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 fade-in';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-bold text-gray-900">${student.rollNumber}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                <span class="text-blue-600 font-bold">${student.name.charAt(0)}</span>
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900">${student.name}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${student.class}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${student.contact || 'N/A'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex space-x-2">
+                            <button class="attendance-btn ${attendanceStatus === 'present' ? 'attendance-present' : 'bg-gray-100 text-gray-800'} px-3 py-1 rounded-lg transition duration-200" data-student-id="${student.id}" data-status="present">
+                                <i class="fas fa-check mr-1"></i> Present
+                            </button>
+                            <button class="attendance-btn ${attendanceStatus === 'absent' ? 'attendance-absent' : 'bg-gray-100 text-gray-800'} px-3 py-1 rounded-lg transition duration-200" data-student-id="${student.id}" data-status="absent">
+                                <i class="fas fa-times mr-1"></i> Absent
+                            </button>
+                            <button class="attendance-btn ${attendanceStatus === 'late' ? 'attendance-late' : 'bg-gray-100 text-gray-800'} px-3 py-1 rounded-lg transition duration-200" data-student-id="${student.id}" data-status="late">
+                                <i class="fas fa-clock mr-1"></i> Late
+                            </button>
+                            <button class="attendance-btn ${attendanceStatus === 'holiday' ? 'attendance-holiday' : 'bg-gray-100 text-gray-800'} px-3 py-1 rounded-lg transition duration-200" data-student-id="${student.id}" data-status="holiday">
+                                <i class="fas fa-umbrella-beach mr-1"></i> Holiday
+                            </button>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button class="text-red-600 hover:text-red-900 delete-student-btn mr-4" data-student-id="${student.id}">
+                            <i class="fas fa-trash-alt"></i> Delete
+                        </button>
+                        <button class="text-blue-600 hover:text-blue-900 view-history-btn" data-student-id="${student.id}">
+                            <i class="fas fa-history"></i> History
+                        </button>
+                    </td>
+                `;
+                
+                attendanceTableBody.appendChild(row);
+            });
+            
+            // Add event listeners to attendance buttons
+            document.querySelectorAll('.attendance-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = parseInt(this.getAttribute('data-student-id'));
+                    const status = this.getAttribute('data-status');
+                    markAttendance(studentId, status);
+                });
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-student-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = parseInt(this.getAttribute('data-student-id'));
+                    deleteStudent(studentId);
+                });
+            });
+            
+            // Add event listeners to view history buttons
+            document.querySelectorAll('.view-history-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = parseInt(this.getAttribute('data-student-id'));
+                    viewStudentHistory(studentId);
+                });
+            });
+            
+            // Update attendance summary
+            updateAttendanceSummary();
+            
+            // Update recent records
+            updateRecentRecords();
+        }
+
+        // Mark attendance for a student
+        function markAttendance(studentId, status) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+            
+            const dateKey = formatDateKey(selectedDate);
+            student.attendance[dateKey] = status;
+            
+            // Re-render the table
+            renderStudents();
+            
+            // Update stats
+            updateStats();
+            
+            // Update chart
+            updateChart();
+            
+            // Show success toast
+            showToast(`Marked ${student.name} as ${status.toUpperCase()} for ${formatDate(selectedDate)}`);
+        }
+
+        // Update statistics
+        function updateStats() {
+            const todayKey = formatDateKey(selectedDate);
+            
+            let presentCount = 0;
+            let absentCount = 0;
+            let lateCount = 0;
+            let holidayCount = 0;
+            
+            students.forEach(student => {
+                const status = student.attendance[todayKey];
+                if (status === 'present') presentCount++;
+                else if (status === 'absent') absentCount++;
+                else if (status === 'late') lateCount++;
+                else if (status === 'holiday') holidayCount++;
+            });
+            
+            totalStudentsEl.textContent = students.length;
+            presentCountEl.textContent = presentCount;
+            absentCountEl.textContent = absentCount;
+        }
+
+        // Update attendance summary
+        function updateAttendanceSummary() {
+            const todayKey = formatDateKey(selectedDate);
+            
+            let presentCount = 0;
+            let absentCount = 0;
+            let lateCount = 0;
+            let holidayCount = 0;
+            let notMarkedCount = 0;
+            
+            students.forEach(student => {
+                const status = student.attendance[todayKey];
+                if (status === 'present') presentCount++;
+                else if (status === 'absent') absentCount++;
+                else if (status === 'late') lateCount++;
+                else if (status === 'holiday') holidayCount++;
+                else notMarkedCount++;
+            });
+            
+            if (students.length === 0) {
+                attendanceSummary.textContent = "No students added yet";
+            } else if (notMarkedCount === students.length) {
+                attendanceSummary.textContent = "No attendance marked for today";
+            } else {
+                attendanceSummary.textContent = `Present: ${presentCount} | Absent: ${absentCount} | Late: ${lateCount} | Holiday: ${holidayCount} | Not Marked: ${notMarkedCount}`;
+            }
+        }
+
+        // Update recent attendance records
+        function updateRecentRecords() {
+            recentRecords.innerHTML = '';
+            
+            if (students.length === 0) {
+                recentRecords.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-history text-3xl mb-3"></i>
+                        <p>No attendance records yet. Start marking attendance!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Get unique dates from all student attendance records
+            const allDates = new Set();
+            students.forEach(student => {
+                Object.keys(student.attendance).forEach(date => {
+                    allDates.add(date);
+                });
+            });
+            
+            // Sort dates in descending order (newest first)
+            const sortedDates = Array.from(allDates).sort().reverse().slice(0, 5);
+            
+            if (sortedDates.length === 0) {
+                recentRecords.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-history text-3xl mb-3"></i>
+                        <p>No attendance records yet. Start marking attendance!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            sortedDates.forEach(dateStr => {
+                const date = new Date(dateStr);
+                const formattedDate = formatDate(date);
+                
+                // Count attendance for this date
+                let presentCount = 0;
+                let absentCount = 0;
+                let lateCount = 0;
+                let holidayCount = 0;
+                
+                students.forEach(student => {
+                    const status = student.attendance[dateStr];
+                    if (status === 'present') presentCount++;
+                    else if (status === 'absent') absentCount++;
+                    else if (status === 'late') lateCount++;
+                    else if (status === 'holiday') holidayCount++;
+                });
+                
+                const totalMarked = presentCount + absentCount + lateCount + holidayCount;
+                
+                const recordEl = document.createElement('div');
+                recordEl.className = 'bg-gray-50 rounded-lg p-4';
+                recordEl.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-bold text-gray-800">${formattedDate}</h4>
+                        <span class="text-sm ${totalMarked === students.length ? 'text-green-600' : 'text-yellow-600'}">
+                            ${totalMarked}/${students.length} marked
+                        </span>
+                    </div>
+                    <div class="flex space-x-3">
+                        <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Present: ${presentCount}</span>
+                        <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">Absent: ${absentCount}</span>
+                        <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Late: ${lateCount}</span>
+                        <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">Holiday: ${holidayCount}</span>
+                    </div>
+                `;
+                
+                recentRecords.appendChild(recordEl);
+            });
+        }
+
+        // Delete a student
+        function deleteStudent(studentId) {
+            if (confirm('Are you sure you want to delete this student? This action cannot be undone.')) {
+                students = students.filter(s => s.id !== studentId);
+                renderStudents();
+                updateStats();
+                updateChart();
+                showToast('Student deleted successfully');
+            }
+        }
+
+        // View student attendance history
+        function viewStudentHistory(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+            
+            let historyText = `Attendance History for ${student.name} (Roll No: ${student.rollNumber}):\n\n`;
+            
+            const dates = Object.keys(student.attendance).sort().reverse();
+            
+            if (dates.length === 0) {
+                historyText += "No attendance records found.";
+            } else {
+                dates.forEach(dateStr => {
+                    const date = new Date(dateStr);
+                    const formattedDate = formatDate(date);
+                    const status = student.attendance[dateStr];
+                    const statusText = status.charAt(0).toUpperCase() + status.slice(1);
+                    historyText += `${formattedDate}: ${statusText}\n`;
+                });
+            }
+            
+            alert(historyText);
+        }
+
+        // Show success toast
+        function showToast(message) {
+            toastMessage.textContent = message;
+            successToast.classList.remove('translate-y-full');
+            
+            setTimeout(() => {
+                successToast.classList.add('translate-y-full');
+            }, 3000);
+        }
+
+        // Initialize chart
+        let attendanceChart = null;
+        
+        function initializeChart() {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            
+            // Get attendance data for the last 7 days
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                last7Days.push(formatDateKey(date));
+            }
+            
+            // Count attendance for each day
+            const presentData = [];
+            const absentData = [];
+            const lateData = [];
+            
+            last7Days.forEach(dateStr => {
+                let presentCount = 0;
+                let absentCount = 0;
+                let lateCount = 0;
+                
+                students.forEach(student => {
+                    const status = student.attendance[dateStr];
+                    if (status === 'present') presentCount++;
+                    else if (status === 'absent') absentCount++;
+                    else if (status === 'late') lateCount++;
+                });
+                
+                presentData.push(presentCount);
+                absentData.push(absentCount);
+                lateData.push(lateCount);
+            });
+            
+            // Format dates for labels
+            const labels = last7Days.map(dateStr => {
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            });
+            
+            attendanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: presentData,
+                            backgroundColor: '#10b981',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Absent',
+                            data: absentData,
+                            backgroundColor: '#ef4444',
+                            borderColor: '#ef4444',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Late',
+                            data: lateData,
+                            backgroundColor: '#f59e0b',
+                            borderColor: '#f59e0b',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update chart
+        function updateChart() {
+            if (!attendanceChart) return;
+            
+            // Get attendance data for the last 7 days
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                last7Days.push(formatDateKey(date));
+            }
+            
+            // Count attendance for each day
+            const presentData = [];
+            const absentData = [];
+            const lateData = [];
+            
+            last7Days.forEach(dateStr => {
+                let presentCount = 0;
+                let absentCount = 0;
+                let lateCount = 0;
+                
+                students.forEach(student => {
+                    const status = student.attendance[dateStr];
+                    if (status === 'present') presentCount++;
+                    else if (status === 'absent') absentCount++;
+                    else if (status === 'late') lateCount++;
+                });
+                
+                presentData.push(presentCount);
+                absentData.push(absentCount);
+                lateData.push(lateCount);
+            });
+            
+            // Update chart data
+            attendanceChart.data.datasets[0].data = presentData;
+            attendanceChart.data.datasets[1].data = absentData;
+            attendanceChart.data.datasets[2].data = lateData;
+            
+            attendanceChart.update();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Date picker change
+            datePicker.addEventListener('change', function() {
+                selectedDate = new Date(this.value);
+                attendanceDateEl.textContent = formatDate(selectedDate);
+                renderStudents();
+                updateStats();
+            });
+            
+            // Today button
+            todayBtn.addEventListener('click', function() {
+                selectedDate = new Date();
+                const today = new Date().toISOString().split('T')[0];
+                datePicker.value = today;
+                attendanceDateEl.textContent = formatDate(selectedDate);
+                renderStudents();
+                updateStats();
+            });
+            
+            // Mark all present
+            markAllPresentBtn.addEventListener('click', function() {
+                if (students.length === 0) {
+                    showToast('No students to mark attendance for');
+                    return;
+                }
+                
+                if (confirm(`Mark all ${students.length} students as PRESENT for ${formatDate(selectedDate)}?`)) {
+                    const dateKey = formatDateKey(selectedDate);
+                    students.forEach(student => {
+                        student.attendance[dateKey] = 'present';
+                    });
+                    
+                    renderStudents();
+                    updateStats();
+                    updateChart();
+                    showToast(`Marked all students as PRESENT for ${formatDate(selectedDate)}`);
+                }
+            });
+            
+            // Mark all absent
+            markAllAbsentBtn.addEventListener('click', function() {
+                if (students.length === 0) {
+                    showToast('No students to mark attendance for');
+                    return;
+                }
+                
+                if (confirm(`Mark all ${students.length} students as ABSENT for ${formatDate(selectedDate)}?`)) {
+                    const dateKey = formatDateKey(selectedDate);
+                    students.forEach(student => {
+                        student.attendance[dateKey] = 'absent';
+                    });
+                    
+                    renderStudents();
+                    updateStats();
+                    updateChart();
+                    showToast(`Marked all students as ABSENT for ${formatDate(selectedDate)}`);
+                }
+            });
+            
+            // Add student button
+            addStudentBtn.addEventListener('click', function() {
+                addStudentModal.classList.remove('hidden');
+            });
+            
+            // Close modal buttons
+            closeModalBtn.addEventListener('click', function() {
+                addStudentModal.classList.add('hidden');
+                studentForm.reset();
+            });
+            
+            cancelBtn.addEventListener('click', function() {
+                addStudentModal.classList.add('hidden');
+                studentForm.reset();
+            });
+            
+            // Student form submission
+            studentForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('studentName').value.trim();
+                const rollNumber = parseInt(document.getElementById('rollNumber').value);
+                const studentClass = document.getElementById('studentClass').value;
+                const contact = document.getElementById('contactInfo').value.trim();
+                
+                // Check if roll number already exists
+                if (students.some(s => s.rollNumber === rollNumber)) {
+                    alert(`Student with roll number ${rollNumber} already exists!`);
+                    return;
+                }
+                
+                // Create new student
+                const newStudent = {
+                    id: students.length > 0 ? Math.max(...students.map(s => s.id)) + 1 : 1,
+                    name,
+                    rollNumber,
+                    class: studentClass,
+                    contact,
+                    attendance: {}
+                };
+                
+                // Add to students array
+                students.push(newStudent);
+                
+                // Close modal and reset form
+                addStudentModal.classList.add('hidden');
+                studentForm.reset();
+                
+                // Re-render table and update stats
+                renderStudents();
+                updateStats();
+                updateChart();
+                
+                // Show success message
+                showToast(`Student "${name}" added successfully`);
+            });
+            
+            // Export data button
+            exportBtn.addEventListener('click', function() {
+                exportAttendanceData();
+            });
+        }
+
+        // Export attendance data
+        function exportAttendanceData() {
+            if (students.length === 0) {
+                showToast('No student data to export');
+                return;
+            }
+            
+            // Create CSV content
+            let csvContent = "Roll No.,Name,Class,Contact";
+            
+            // Get all unique dates
+            const allDates = new Set();
+            students.forEach(student => {
+                Object.keys(student.attendance).forEach(date => {
+                    allDates.add(date);
+                });
+            });
+            
+            // Sort dates
+            const sortedDates = Array.from(allDates).sort();
+            
+            // Add date headers
+            sortedDates.forEach(date => {
+                const formattedDate = new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                csvContent += `,${formattedDate}`;
+            });
+            
+            csvContent += "\n";
+            
+            // Add student rows
+            students.forEach(student => {
+                csvContent += `${student.rollNumber},"${student.name}",${student.class},${student.contact || ''}`;
+                
+                // Add attendance for each date
+                sortedDates.forEach(date => {
+                    const status = student.attendance[date] || '';
+                    csvContent += `,${status}`;
+                });
+                
+                csvContent += "\n";
+            });
+            
+            // Create download link
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `attendance_data_${formatDateKey(new Date())}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('Attendance data exported successfully');
+        }
+    </script>
+    
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
